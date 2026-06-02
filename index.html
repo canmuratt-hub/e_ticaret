@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TEKNOFEST E-Ticaret Arama Motoru</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #F27A1A; /* Trendyol Orange */
+            --primary-hover: #e06915;
+            --bg-color: #0a0f25; /* Sleek Deep Navy */
+            --card-bg: rgba(16, 25, 53, 0.75); /* Richer navy for cards */
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(0, 229, 255, 0.2); /* Cyan tinted border */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            background-image: 
+                radial-gradient(circle at top right, rgba(242, 122, 26, 0.25), transparent 40%),
+                radial-gradient(circle at bottom left, rgba(0, 229, 255, 0.2), transparent 40%),
+                radial-gradient(circle at top left, rgba(106, 13, 173, 0.15), transparent 40%);
+            background-attachment: fixed;
+        }
+
+        .container {
+            max-width: 1100px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00E5FF, var(--primary), #D500F9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 20px rgba(242,122,26,0.3);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), 0 0 20px rgba(0, 229, 255, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6), 0 0 30px rgba(0, 229, 255, 0.2);
+            border-color: rgba(0, 229, 255, 0.5);
+        }
+
+        .form-group { margin-bottom: 1.5rem; }
+        
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: rgba(0,0,0,0.2);
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(242, 122, 26, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--primary), #ff9a44);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(242, 122, 26, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(242, 122, 26, 0.5);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .result-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .status-badge {
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: none; /* hidden by default */
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .status-match {
+            background: rgba(46, 204, 113, 0.15);
+            border: 1px solid #2ecc71;
+            color: #2ecc71;
+        }
+
+        .status-mismatch {
+            background: rgba(231, 76, 60, 0.15);
+            border: 1px solid #e74c3c;
+            color: #e74c3c;
+        }
+        
+        .confidence {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            font-weight: 400;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+            display: none; /* hidden by default */
+        }
+
+        .info-box {
+            background: rgba(255,255,255,0.05);
+            border-left: 4px solid var(--primary);
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Loading Spinner */
+        .loader {
+            border: 4px solid rgba(255,255,255,0.1);
+            border-left-color: var(--primary);
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: none;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>AI Search Engine</h1>
+        <div class="subtitle">E-Ticaret Ürün-Terim İlişkilendirme</div>
+    </header>
+
+    <div class="container">
+        <!-- Form Section -->
+        <div class="glass-card">
+            <h2 style="margin-bottom: 1.5rem; font-size: 1.3rem;">🔍 Arama ve Ürün Bilgileri</h2>
+            
+            <form id="predictForm">
+                <div class="form-group">
+                    <label>Arama Terimi</label>
+                    <input type="text" id="arama_terimi" placeholder="Örn: oyuncu bilgisayarı" required>
+                </div>
+                <div class="form-group">
+                    <label>Ürün İsmi</label>
+                    <input type="text" id="urun_ismi" placeholder="Örn: Asus ROG Gaming Laptop RTX 4060" required>
+                </div>
+                <div class="form-group">
+                    <label>Ürün Kategorisi (Opsiyonel)</label>
+                    <input type="text" id="urun_kategorisi" placeholder="Örn: Bilgisayar">
+                </div>
+                <div class="form-group">
+                    <label>Ürün Özellikleri (Opsiyonel)</label>
+                    <input type="text" id="urun_ozellikleri" placeholder="Örn: 16GB RAM, 1TB SSD">
+                </div>
+                
+                <button type="submit" id="submitBtn">
+                    <span id="btnText">Uyum Durumunu Analiz Et</span>
+                    <div class="loader" id="btnLoader"></div>
+                </button>
+            </form>
+        </div>
+
+        <!-- Result Section -->
+        <div class="glass-card result-container">
+            <h2 style="margin-bottom: 0.5rem; font-size: 1.3rem;">📊 Analiz Sonucu</h2>
+            
+            <div class="info-box" id="systemInfo">
+                Yükleniyor...
+            </div>
+
+            <div id="statusBadge" class="status-badge">
+                <div id="statusText"></div>
+                <div id="confidenceText" class="confidence"></div>
+            </div>
+
+            <div class="chart-container" id="chartBox">
+                <h3 style="font-size: 1rem; color: var(--text-muted); margin-bottom: 10px; text-align: center;">Model Kararına En Çok Etki Eden Kelimeler (TF-IDF x Önem)</h3>
+                <canvas id="explainChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+
+        // Fetch System Status on load
+        fetch('/api/status')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('systemInfo').innerHTML = `
+                    <b>Arka Plan Bilgisi:</b> Model 28 satırlık sentetik e-ticaret verisiyle eğitildi.<br>
+                    <b>Test Verisi Macro-F1 Skoru:</b> ${data.f1_score.toFixed(2)}
+                `;
+            });
+
+        document.getElementById('predictForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btnText = document.getElementById('btnText');
+            const btnLoader = document.getElementById('btnLoader');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            btnText.style.display = 'none';
+            btnLoader.style.display = 'block';
+            submitBtn.disabled = true;
+
+            const payload = {
+                arama_terimi: document.getElementById('arama_terimi').value,
+                urun_ismi: document.getElementById('urun_ismi').value,
+                urun_kategorisi: document.getElementById('urun_kategorisi').value || "",
+                urun_ozellikleri: document.getElementById('urun_ozellikleri').value || ""
+            };
+
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                
+                // Update UI Status
+                const badge = document.getElementById('statusBadge');
+                const statusText = document.getElementById('statusText');
+                const confText = document.getElementById('confidenceText');
+                
+                badge.style.display = 'block';
+                badge.className = 'status-badge'; // reset
+                
+                if (data.prediction === 1) {
+                    badge.classList.add('status-match');
+                    statusText.innerHTML = '✅ İlişkili (Uyumlu)';
+                } else {
+                    badge.classList.add('status-mismatch');
+                    statusText.innerHTML = '❌ İlişkisiz (Uyumsuz)';
+                }
+                confText.innerHTML = `Model Güveni: <b>%${(data.confidence * 100).toFixed(1)}</b>`;
+
+                // Render Chart
+                document.getElementById('chartBox').style.display = 'block';
+                renderChart(data.explanation.slice(0, 7)); // top 7 words
+
+            } catch (error) {
+                alert("Analiz sırasında hata oluştu!");
+                console.error(error);
+            } finally {
+                btnText.style.display = 'block';
+                btnLoader.style.display = 'none';
+                submitBtn.disabled = false;
+            }
+        });
+
+        function renderChart(explanation) {
+            const ctx = document.getElementById('explainChart').getContext('2d');
+            
+            // Extract data for chart
+            const labels = explanation.map(e => e.word);
+            const data = explanation.map(e => e.score);
+
+            if (myChart) {
+                myChart.destroy();
+            }
+
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Etki Skoru',
+                        data: data,
+                        backgroundColor: 'rgba(242, 122, 26, 0.8)',
+                        borderColor: '#F27A1A',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: '#f8fafc', font: { size: 14 } }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
